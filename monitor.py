@@ -1,11 +1,23 @@
 """鼠标选中监听：拖拽 / 双击 / Ctrl+C → 获取选中文字（优化版）"""
 
+import ctypes
 import time
 import threading
 
 import pyperclip
 from pynput import keyboard, mouse
 from pynput.keyboard import Controller as KbController, Key
+
+
+def _modifier_held():
+    """检测 Ctrl / Alt / Shift / Win 是否被按住（截屏工具等场景跳过）"""
+    try:
+        for vk in (0x10, 0x11, 0x12, 0x5B, 0x5C):
+            if ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000:
+                return True
+    except Exception:
+        pass
+    return False
 
 
 def fetch_selected_text():
@@ -151,7 +163,11 @@ class SelectionMonitor:
 
     def _delayed_capture(self, x, y):
         """等待选择完成后抓取文字，再通知主程序"""
+        if _modifier_held():
+            return  # 截屏 / 快捷键操作中，不触发
         time.sleep(0.15)
+        if _modifier_held():
+            return  # 延迟后仍按住修饰键，跳过
         self._mark_simulate()
         text = fetch_selected_text()
         self._on_selection(text, x, y)
