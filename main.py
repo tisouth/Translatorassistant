@@ -68,6 +68,8 @@ class TranslateApp:
         self.floating_btn.show(text, x, y, on_translate=lambda: self._on_translate_click(text))
 
     def _on_translate_click(self, text: str | None) -> None:
+        # text 有值 = 选中时已成功抓取，直接用
+        # text 为 None = 抓取失败（如选中了不可复制的元素），点按钮时再试一次
         if text is None:
             text = fetch_selected_text()
         if text:

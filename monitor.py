@@ -110,7 +110,9 @@ class SelectionMonitor:
         self._drag_start = None
 
         if dist > 5 or is_double:
-            self._on_selection(None, x, y)
+            threading.Thread(
+                target=self._delayed_capture, args=(x, y), daemon=True
+            ).start()
 
     # ---- keyboard ----
 
@@ -146,6 +148,13 @@ class SelectionMonitor:
         if text and text.strip():
             pos = self._mouse_ctrl.position
             self._on_selection(text, pos[0], pos[1])
+
+    def _delayed_capture(self, x, y):
+        """等待选择完成后抓取文字，再通知主程序"""
+        time.sleep(0.15)
+        self._mark_simulate()
+        text = fetch_selected_text()
+        self._on_selection(text, x, y)
 
     # ---- internal ----
 
