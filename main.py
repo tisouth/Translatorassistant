@@ -20,10 +20,12 @@ if sys.platform == "win32":
         except Exception:
             pass
 
+import pyperclip
 import pystray
 from PIL import Image, ImageDraw
 
-from monitor import SelectionMonitor
+import config
+from monitor import SelectionMonitor, fetch_selected_text
 from settings_ui import SettingsWindow
 from translator import TranslationService
 from ui import FloatingButton, TranslationPopup
@@ -55,13 +57,21 @@ class TranslateApp:
 
     # ---- callbacks ----
 
-    def _on_text_selected(self, text: str, x: int, y: int) -> None:
-        if self._translating or not text or not text.strip():
+    def _on_text_selected(self, text: str | None, x: int, y: int) -> None:
+        if self._translating:
             return
+        # text=None 表示拖拽选中（等点按钮再取文字）
+        # text 有值表示用户手动 Ctrl+C
         self.root.after(0, self._show_button, text, x, y)
 
-    def _show_button(self, text: str, x: int, y: int) -> None:
-        self.floating_btn.show(text, x, y, on_translate=lambda: self._start_translate(text))
+    def _show_button(self, text: str | None, x: int, y: int) -> None:
+        self.floating_btn.show(text, x, y, on_translate=lambda: self._on_translate_click(text))
+
+    def _on_translate_click(self, text: str | None) -> None:
+        if text is None:
+            text = fetch_selected_text()
+        if text:
+            self._start_translate(text)
 
     def _start_translate(self, text: str) -> None:
         if self._translating:
@@ -84,6 +94,11 @@ class TranslateApp:
         pos = self.floating_btn.get_position()
         self.floating_btn.hide()
         self.popup.show(original, translated, pos[0], pos[1])
+        if config.load().get("auto_copy_result", False):
+            try:
+                pyperclip.copy(translated)
+            except Exception:
+                pass
 
     def _show_error(self, msg: str) -> None:
         pos = self.floating_btn.get_position()

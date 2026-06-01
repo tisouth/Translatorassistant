@@ -31,7 +31,7 @@ class FloatingButton:
         self._hide_timer: str | None = None
         self._on_translate = None
 
-    def show(self, _text: str, x: int, y: int, on_translate) -> None:
+    def show(self, _text: str | None, x: int, y: int, on_translate) -> None:
         self.hide()
         self._on_translate = on_translate
 
@@ -148,17 +148,35 @@ class TranslationPopup:
         tk.Frame(card, height=1, bg="#E0E0E0").pack(fill="x")
 
         # 译文
-        tk.Label(
-            card,
-            text=translated,
-            bg="#FFFFFF",
-            fg="#1A1A1A",
-            font=("Microsoft YaHei", 10),
-            wraplength=self.WIDTH - 24,
-            justify="left",
-            padx=12,
-            pady=10,
-        ).pack(fill="x")
+        cfg = config.load()
+        if cfg.get("popup_selectable", False):
+            txt = tk.Text(
+                card,
+                font=("Microsoft YaHei", 10),
+                fg="#1A1A1A",
+                bg="#FFFFFF",
+                wrap="word",
+                relief="flat",
+                border=0,
+                padx=8,
+                pady=6,
+                height=min(12, max(2, translated.count("\n") + 1)),
+            )
+            txt.insert("1.0", translated)
+            txt.configure(state="disabled")
+            txt.pack(fill="x")
+        else:
+            tk.Label(
+                card,
+                text=translated,
+                bg="#FFFFFF",
+                fg="#1A1A1A",
+                font=("Microsoft YaHei", 10),
+                wraplength=self.WIDTH - 24,
+                justify="left",
+                padx=12,
+                pady=10,
+            ).pack(fill="x")
 
         self._add_close_button(card)
         self._place(ref_x, ref_y)

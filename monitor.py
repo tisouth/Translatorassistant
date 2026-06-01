@@ -8,6 +8,42 @@ from pynput import keyboard, mouse
 from pynput.keyboard import Controller as KbController, Key
 
 
+def fetch_selected_text():
+    """模拟 Ctrl+C 获取当前选中文字，保留原剪贴板。返回文字或 None"""
+    try:
+        old = pyperclip.paste()
+    except Exception:
+        old = ""
+
+    time.sleep(0.03)
+
+    kb = KbController()
+    kb.press(Key.ctrl)
+    time.sleep(0.03)
+    kb.press("c")
+    time.sleep(0.03)
+    kb.release("c")
+    time.sleep(0.03)
+    kb.release(Key.ctrl)
+
+    time.sleep(0.06)
+
+    try:
+        text = pyperclip.paste()
+    except Exception:
+        text = ""
+
+    try:
+        if text != old:
+            pyperclip.copy(old)
+    except Exception:
+        pass
+
+    if text and text.strip() and text != old:
+        return text.strip()
+    return None
+
+
 class SelectionMonitor:
     def __init__(self, on_selection):
         self._on_selection = on_selection
@@ -74,9 +110,7 @@ class SelectionMonitor:
         self._drag_start = None
 
         if dist > 5 or is_double:
-            threading.Thread(
-                target=self._try_get_selected, args=(x, y), daemon=True
-            ).start()
+            self._on_selection(None, x, y)
 
     # ---- keyboard ----
 
@@ -112,45 +146,6 @@ class SelectionMonitor:
         if text and text.strip():
             pos = self._mouse_ctrl.position
             self._on_selection(text, pos[0], pos[1])
-
-    # ---- clipboard ----
-
-    def _try_get_selected(self, x, y):
-        try:
-            old = pyperclip.paste()
-        except Exception:
-            old = ""
-
-        time.sleep(0.03)
-
-        self._mark_simulate()
-        try:
-            self._kb_ctrl.press(Key.ctrl)
-            time.sleep(0.03)
-            self._kb_ctrl.press("c")
-            time.sleep(0.03)
-            self._kb_ctrl.release("c")
-            time.sleep(0.03)
-            self._kb_ctrl.release(Key.ctrl)
-        except Exception:
-            self._simulate_until = 0.0
-            return
-
-        time.sleep(0.06)
-
-        try:
-            text = pyperclip.paste()
-        except Exception:
-            text = ""
-
-        try:
-            if text != old:
-                pyperclip.copy(old)
-        except Exception:
-            pass
-
-        if text and text.strip() and text != old:
-            self._on_selection(text, x, y)
 
     # ---- internal ----
 

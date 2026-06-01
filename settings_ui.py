@@ -59,7 +59,12 @@ class SettingsWindow:
         notebook.add(tab_general, text="通用")
         self._build_general_tab(tab_general)
 
-        # ---- Tab 4: 关于 ----
+        # ---- Tab 4: 帮助 ----
+        tab_help = ttk.Frame(notebook)
+        notebook.add(tab_help, text="帮助")
+        self._build_help_tab(tab_help)
+
+        # ---- Tab 5: 关于 ----
         tab_about = ttk.Frame(notebook)
         notebook.add(tab_about, text="关于")
         self._build_about_tab(tab_about)
@@ -192,6 +197,22 @@ class SettingsWindow:
         ).pack(side="left")
         ttk.Label(row2, text="秒（翻译结果弹窗保留多久）", foreground="#888888").pack(side="left", padx=4)
 
+        # 翻译后自动复制
+        row3 = ttk.Frame(frame)
+        row3.pack(fill="x", pady=6)
+        self._var_auto_copy = tk.BooleanVar(value=self._cfg.get("auto_copy_result", False))
+        ttk.Checkbutton(
+            row3, text="翻译后自动复制结果到剪贴板", variable=self._var_auto_copy
+        ).pack(side="left")
+
+        # 弹窗内文字可选
+        row4 = ttk.Frame(frame)
+        row4.pack(fill="x", pady=6)
+        self._var_selectable = tk.BooleanVar(value=self._cfg.get("popup_selectable", False))
+        ttk.Checkbutton(
+            row4, text="允许在翻译弹窗中选中和复制文字", variable=self._var_selectable
+        ).pack(side="left")
+
         btn_row = ttk.Frame(frame)
         btn_row.pack(fill="x", pady=(12, 0))
         ttk.Button(btn_row, text="保存", command=self._save_general).pack(side="right", padx=4)
@@ -200,8 +221,65 @@ class SettingsWindow:
     def _save_general(self) -> None:
         self._cfg["button_timeout"] = self._var_btn_timeout.get()
         self._cfg["popup_timeout"] = self._var_popup_timeout.get()
+        self._cfg["auto_copy_result"] = self._var_auto_copy.get()
+        self._cfg["popup_selectable"] = self._var_selectable.get()
         config.save(self._cfg)
-        messagebox.showinfo("提示", "显示设置已保存，即刻生效")
+        messagebox.showinfo("提示", "设置已保存，即刻生效")
+
+    # ---- Help Tab ----
+
+    def _build_help_tab(self, parent: ttk.Frame) -> None:
+        canvas = tk.Canvas(parent, width=460, height=360, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        scroll_frame = ttk.Frame(canvas)
+
+        scroll_frame.bind(
+            "<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        def _section(title: str):
+            lbl = ttk.Label(scroll_frame, text=title, font=("Microsoft YaHei", 10, "bold"))
+            lbl.pack(anchor="w", pady=(12, 4))
+
+        def _text(content: str):
+            lbl = ttk.Label(scroll_frame, text=content, wraplength=420, justify="left")
+            lbl.pack(anchor="w", pady=(0, 2))
+
+        def _link(text: str, url: str):
+            lbl = tk.Label(scroll_frame, text=text, fg="#2196F3", cursor="hand2",
+                          font=("Microsoft YaHei", 9, "underline"))
+            lbl.pack(anchor="w", pady=(0, 2))
+            lbl.bind("<Button-1>", lambda e: __import__("webbrowser").open(url))
+
+        _section("使用方式")
+        _text("1. 在任意窗口中用鼠标选中文字（拖拽或双击均可）")
+        _text("2. 光标旁会出现一个蓝色「译」按钮")
+        _text("3. 点击按钮 → 自动复制选中文字 → 翻译 → 显示结果")
+        _text("4. 也可以先 Ctrl+C 复制文字，再点按钮翻译")
+        _text("5. 按钮超时自动消失，也可在「通用」页调整时长")
+
+        _section("翻译引擎")
+        _text("默认使用百度翻译 API，需自行获取免费额度。")
+        _text("如百度不可用，会自动降级到 Google 翻译和 MyMemory。")
+
+        _section("获取百度翻译 API 密钥")
+        _text("1. 打开百度翻译开放平台官网")
+        _link("https://fanyi-api.baidu.com", "https://fanyi-api.baidu.com")
+        _text("2. 注册 / 登录百度账号")
+        _text("3. 点击「产品服务」→「通用翻译 API」→「立即使用」")
+        _text("4. 填写个人信息完成实名认证（免费）")
+        _text("5. 开通后进入「管理控制台」→「总览」")
+        _text("6. 在页面下方可以看到 APP ID 和密钥")
+        _text("7. 将 APP ID 和密钥填入本软件的「API 设置」页并保存")
+        _text("免费版每月 100 万字符额度，个人使用完全够用。")
+
+        _section("快捷键")
+        _text("Ctrl+C 复制文字后，按钮会自动出现，点击即可翻译。")
 
     # ---- About Tab ----
 

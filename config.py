@@ -11,12 +11,14 @@ CONFIG_PATH = os.path.join(
 )
 
 DEFAULTS = {
-    "appid": "20260524002619364",
-    "secret": "cnHUGPjJjjOJYJibbuir",
+    "appid": "your_appid",
+    "secret": "your_secret",
     "source_lang": "auto",
     "target_lang": "zh",
     "button_timeout": 2,
     "popup_timeout": 15,
+    "auto_copy_result": False,
+    "popup_selectable": False,
 }
 
 
