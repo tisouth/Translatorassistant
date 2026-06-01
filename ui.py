@@ -1,5 +1,7 @@
 """浮动按钮 & 翻译结果弹窗（tkinter 实现）"""
 
+import ctypes
+import sys
 import tkinter as tk
 
 import config
@@ -39,6 +41,19 @@ class FloatingButton:
         self._window.overrideredirect(True)
         self._window.attributes("-topmost", True)
         self._window.configure(bg="#4A90D9")
+
+        # 禁止按钮抢焦点，保持原窗口文本选中状态
+        if sys.platform == "win32":
+            try:
+                hwnd = int(self._window.frame(), 16)
+                GWL_EXSTYLE = -20
+                WS_EX_NOACTIVATE = 0x08000000
+                ex_style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+                ctypes.windll.user32.SetWindowLongW(
+                    hwnd, GWL_EXSTYLE, ex_style | WS_EX_NOACTIVATE
+                )
+            except Exception:
+                pass
 
         self._label = tk.Label(
             self._window,
@@ -223,6 +238,19 @@ class TranslationPopup:
         w.overrideredirect(True)
         w.attributes("-topmost", True)
         w.configure(bg="#CCCCCC")
+
+        if sys.platform == "win32":
+            try:
+                hwnd = int(w.frame(), 16)
+                GWL_EXSTYLE = -20
+                WS_EX_NOACTIVATE = 0x08000000
+                ex_style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+                ctypes.windll.user32.SetWindowLongW(
+                    hwnd, GWL_EXSTYLE, ex_style | WS_EX_NOACTIVATE
+                )
+            except Exception:
+                pass
+
         return w
 
     def _add_close_button(self, parent: tk.Frame) -> None:
