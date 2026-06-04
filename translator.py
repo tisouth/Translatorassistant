@@ -54,25 +54,27 @@ class TranslationService:
         return result
 
     def _translate(self, text: str, target: str) -> str:
+        errors = []
+
         # 1) 百度翻译
         try:
             return self._baidu_translate(text, target)
-        except Exception:
-            pass
+        except Exception as e:
+            errors.append(f"百度: {e}")
 
         # 2) Google Translate
         try:
             return self._google_translate(text, target)
-        except Exception:
-            pass
+        except Exception as e:
+            errors.append(f"Google: {e}")
 
         # 3) MyMemory
         try:
             return self._mymemory_translate(text, target)
-        except Exception:
-            pass
+        except Exception as e:
+            errors.append(f"MyMemory: {e}")
 
-        raise RuntimeError("所有翻译服务均不可用，请检查网络后重试")
+        raise RuntimeError("; ".join(errors) if errors else "所有翻译服务均不可用，请检查网络后重试")
 
     # ---- 百度 ----
 
